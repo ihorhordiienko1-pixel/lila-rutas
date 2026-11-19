@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1FB5AD">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
+<title>LILA Rutas</title>
+<style>
+:root{--h:#1FB5AD;--d:#176B6B;--tl:#E5F4F3;--ok:#34A853;--bad:#D93025;--w:#F9AB00;--bd:#DDE0E3;--mut:#6B7280}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;font:15px -apple-system,'Segoe UI',Arial,sans-serif;background:#F5F6F7;color:#1F2937}
+.screen{display:none;flex-direction:column;height:100%}.screen.on{display:flex}
+header{background:var(--h);color:#fff;padding:env(safe-area-inset-top) 12px 0;flex:none}
+.hb{display:flex;align-items:center;justify-content:space-between;min-height:56px;gap:8px}
+.logo{height:42px}.sync{font-size:11px;opacity:.9}
+.ib{background:rgba(255,255,255,.22);border:0;color:#fff;border-radius:8px;width:38px;height:38px;font-size:18px}
+.tt{flex:1;text-align:center;font-weight:700}.tt small{display:block;font-weight:400;font-size:11px;opacity:.9}
+.bar{height:4px;background:rgba(255,255,255,.35);border-radius:2px;margin-bottom:8px}.bar i{display:block;height:100%;background:#fff;border-radius:2px}
+main{flex:1;overflow:auto;padding:14px 14px calc(28px + env(safe-area-inset-bottom))}
+label{display:block;font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;margin:12px 0 5px}
+select,input,textarea{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1.5px solid var(--bd);border-radius:8px;background:#fff;color:inherit}
+textarea{min-height:72px;resize:none}
+.card{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:12px;margin:12px 0}
+.card h4{font-size:11px;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
+.pre{white-space:pre-line;font-size:13px;line-height:1.5}
+.btn{width:100%;padding:13px;border:0;border-radius:10px;font:inherit;font-weight:700;margin-top:10px}
+.p{background:var(--d);color:#fff}.g{background:var(--ok);color:#fff}.r{background:var(--bad);color:#fff}.o{background:#fff;color:var(--d);border:1.5px solid var(--d)}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.it{display:flex;gap:11px;align-items:center;padding:11px 12px;background:#fff;border:1px solid var(--bd);border-radius:10px;margin-bottom:8px}
+.it.cur{border:2px solid var(--d);background:var(--tl)}
+.n{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;background:#F0F2F3;border:1px solid var(--bd);flex:none}
+.n.Visitado{background:#E8F5EC;border-color:var(--ok);color:var(--ok)}.n.Cancelado{background:#FCE8E6;border-color:var(--bad);color:var(--bad)}.n.En{background:var(--tl);border-color:var(--d);color:var(--d)}
+.fl{flex:1;min-width:0}.fl b{display:block;font-size:14px}small{color:var(--mut);font-size:11px}.nt{display:block;color:#92600A}.tm{text-align:right;flex:none}
+.bd{display:inline-block;font-size:10px;font-weight:700;padding:1px 7px;border-radius:12px;margin:3px 3px 0 0;border:1px solid}
+.bd.mamitis{background:#FEF7E0;border-color:var(--w);color:#92600A}.bd.diarias{background:var(--tl);border-color:var(--d);color:var(--d)}.bd.control{background:#EDE7FF;border-color:#7C4DFF;color:#7C4DFF}
+.co{background:var(--d);color:#fff;border-radius:10px;padding:14px;margin-bottom:12px}.co h2{font-size:18px}.co a{color:#fff;font-weight:700}
+.tm2{text-align:center;font-size:30px;font-weight:800;color:var(--d);font-variant-numeric:tabular-nums}
+.warn{background:#FEF7E0;border-left:4px solid var(--w);padding:10px;border-radius:8px;font-size:13px;margin-bottom:12px}
+.tg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tipo{padding:10px 4px;text-align:center;border:2px solid var(--bd);border-radius:8px;font-size:12px;font-weight:700;background:#fff}.tipo.on{border-color:var(--d);background:var(--tl);color:var(--d)}
+.fm{background:#F0F2F3;border-radius:10px;padding:10px;margin-top:10px;display:none}.fm.on{display:block}.fm h5{font-size:12px;margin-bottom:2px}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));background:#1F2937;color:#fff;padding:11px;border-radius:8px;text-align:center;display:none;z-index:9}
+details summary{font-size:12px;color:var(--mut);margin-top:16px}
+</style></head><body>
+
+<div class="screen on" id="home">
+<header><div class="hb"><img class="logo" src="logo.png" alt="LILA"><span class="sync" id="sync"></span></div></header>
+<main>
+<label>Zona</label><select id="zona" onchange="fillTurno()"></select>
+<label>Día y turno</label><select id="turno"></select>
+<button class="btn p" onclick="openRuta()">▶ Abrir ruta</button>
+<details id="conn"><summary>⚙ Conexión</summary>
+<label>URL de la API</label><input id="cu" autocapitalize="off" autocorrect="off">
+<label>Token</label><input id="ct" autocapitalize="off" autocorrect="off">
+<button class="btn o" onclick="saveConn()">Guardar conexión</button></details>
+</main></div>
+
+<div class="screen" id="list">
+<header><div class="hb"><button class="ib" onclick="show('home')">‹</button><div class="tt" id="lt"></div><span class="sync" id="sync2"></span></div>
+<div class="bar"><i id="prog"></i></div></header>
+<main><div class="card" id="carga"></div><div id="pts"></div></main></div>
+
+<div class="screen" id="punto">
+<header><div class="hb"><button class="ib" onclick="back()">‹</button><div class="tt" id="pt"></div><span class="sync" id="sync3"></span></div></header>
+<main id="pb"></main></div>
+<div id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s),TZ='Europe/Madrid';
+const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:TZ});
+const nowT=()=>new Date().toLocaleTimeString('sv-SE',{timeZone:TZ,hour12:false});
+const hm=t=>(t||'').slice(0,5);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ls={get:(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let CN=ls.get('conn',null),CF=null,D=null,cur=0,tick=null,busy=false;
+
+// Enlace de configuración: ...#u=URL&t=TOKEN
+(function(){const h=new URLSearchParams(location.hash.slice(1));if(h.get('u')&&h.get('t')){CN={u:h.get('u'),t:h.get('t')};ls.set('conn',CN);history.replaceState(null,'',location.pathname)}})();
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));clearInterval(tick)}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2600)}
+function badge(){const n=ls.get('q',[]).length,t=n?'⏳ '+n+' pendiente'+(n>1?'s':''):(navigator.onLine?'● en línea':'○ sin conexión');['sync','sync2','sync3'].forEach(i=>{const e=$('#'+i);if(e)e.textContent=t})}
+addEventListener('online',()=>{flush()});addEventListener('offline',badge);
+
+// ---- API + cola sin conexión ----
+async function api(action,p){if(!CN)throw new Error('Falta configurar la conexión');
+const r=await fetch(CN.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action:action,token:CN.t},p||{}))});
+const j=await r.json();if(!j.ok)throw new Error(j.error);return j.data}
+async function send(action,p){const q=ls.get('q',[]);q.push({action:action,p:p});ls.set('q',q);badge();flush()}
+async function flush(){if(busy)return;busy=true;try{let q=ls.get('q',[]);
+while(q.length){try{await api(q[0].action,q[0].p)}catch(e){if(e instanceof TypeError)break;toast('Error: '+e.message)}q.shift();ls.set('q',q)}}finally{busy=false;badge()}}
+
+// ---- Inicio ----
+async function init(){$('#cu').value=CN?CN.u:'';$('#ct').value=CN?CN.t:'';$('#conn').open=!CN;badge();if(!CN)return;
+try{CF=await api('getConfig');ls.set('cfgd',CF)}catch(e){CF=ls.get('cfgd',null);if(!CF)return toast('Sin conexión: '+e.message)}
+fillZona();flush()}
+function saveConn(){CN={u:$('#cu').value.trim(),t:$('#ct').value.trim()};ls.set('conn',CN);init()}
+function fillZona(){const zs=[...new Set(CF.rutas.map(r=>r.zona))],s=ls.get('sel',{});
+$('#zona').innerHTML=zs.map(z=>'<option>'+esc(z)+'</option>').join('');if(zs.indexOf(s.z)>=0)$('#zona').value=s.z;fillTurno(s.t)}
+function fillTurno(sel){const rs=CF.rutas.filter(r=>r.zona===$('#zona').value);
+$('#turno').innerHTML=rs.map(r=>'<option value="'+r.rutaId+'">'+esc(r.turno)+' ('+r.numPuntos+')</option>').join('');
+if(sel&&rs.some(r=>r.rutaId===sel))$('#turno').value=sel}
+
+async function openRuta(){const id=$('#turno').value;if(!id)return;ls.set('sel',{z:$('#zona').value,t:id});
+await flush();const cached=ls.get('r_'+id,null),pending=ls.get('q',[]).length>0;
+if(pending&&cached)D=cached;else{try{D=await api('getRuta',{rutaId:id,fecha:today()})}catch(e){D=cached;if(!D)return toast('Sin datos de esta ruta sin conexión')}}
+if(D.fecha!==today()){D.fecha=today();D.visitas=[];D.muestras={mamitis:[],diarias:[],control:[]}}
+persist();renderList();show('list')}
+const persist=()=>ls.set('r_'+D.ruta.RutaID,D);
+
+// ---- Datos locales ----
+const visita=p=>D.visitas.find(v=>v.PuntoID===p.PuntoID);
+const estado=p=>(visita(p)||{}).Estado||'No visitado';
+function setVisita(p,patch){let v=visita(p);if(!v){v={Fecha:today(),RutaID:D.ruta.RutaID,PuntoID:p.PuntoID};D.visitas.push(v)}Object.assign(v,patch);persist()}
+function muestra(t,p){return D.muestras[t].find(m=>m.PuntoID===p.PuntoID)}
+function setMuestra(t,p,o){let m=muestra(t,p);if(!m){m={Fecha:today(),RutaID:D.ruta.RutaID,PuntoID:p.PuntoID};D.muestras[t].push(m)}Object.assign(m,o);persist()}
+
+// ---- Lista de puntos ----
+function renderList(){const r=D.ruta,ps=D.puntos;$('#lt').innerHTML=esc(r.Zona)+' · '+esc(r.Turno)+'<small>'+today()+'</small>';
+const done=ps.filter(p=>['Visitado','Cancelado'].indexOf(estado(p))>=0).length;$('#prog').style.width=(done/ps.length*100)+'%';
+let c='';if(r.Carga_furgoneta)c+='<h4>📦 Carga en furgoneta</h4><div class="pre">'+esc(r.Carga_furgoneta)+'</div>';
+if(r.Notas_admin)c+='<h4 style="margin-top:8px">Notas</h4><div class="pre">'+esc(r.Notas_admin)+'</div>';
+$('#carga').innerHTML=c;$('#carga').style.display=c?'block':'none';
+const first=ps.findIndex(p=>['Visitado','Cancelado'].indexOf(estado(p))<0);
+$('#pts').innerHTML=ps.map((p,i)=>{const s=estado(p),v=visita(p)||{},tp=(v.Tipos_muestra||'').split(',').filter(Boolean);
+const tm=v.Hora_entrada?hm(v.Hora_entrada)+(v.Hora_salida?'–'+hm(v.Hora_salida):''):hm(p.Hora_aprox);
+return '<div class="it'+(i===first?' cur':'')+'" onclick="openPunto('+i+')"><div class="n '+s.split(' ')[0]+'">'+(s==='Visitado'?'✓':s==='Cancelado'?'✗':p['Nº'])+'</div><div class="fl"><b>'+esc(p.Empresa)+'</b><small>'+esc(p.Localidad)+(p['Código']?' · Cód. '+esc(p['Código']):'')+'</small>'+(p.Notas?'<small class="nt">⚠ '+esc(p.Notas)+'</small>':'')+'<div>'+tp.map(t=>'<span class="bd '+t+'">'+t+'</span>').join('')+(s==='Cancelado'?'<span class="bd" style="color:var(--bad);border-color:var(--bad)">cancelado</span>':'')+'</div></div><small class="tm">'+tm+'</small></div>'}).join('')}
+function back(){renderList();show('list')}
+
+// ---- Punto ----
+const FORMS={
+mamitis:{t:'🧪 Mamitis',f:[['Hora_recogida','Hora recogida','time'],['N_total_muestras','Nº total muestras','number'],['Observaciones','Observaciones','textarea']]},
+diarias:{t:'🥛 Diarias',f:[['Codigo_empresa','Código empresa','text'],['Hora_recogida','Hora recogida','time'],['N_total_muestras','Nº total muestras','number'],['Fecha_muestra','Fecha de muestra','date'],['Temp_camara','Temp. cámara (°C)','number'],['Temp_cisterna','Temp. cisterna (°C)','number'],['Frascos_recogidos','Frascos recogidos','number'],['Frascos_entregados','Frascos entregados','number']]},
+control:{t:'🔬 Control lechero',f:[['Hora','Hora','time'],['Nucleo','Núcleo','text'],['Expl','Expl.','text'],['N_frascos','Nº frascos','number'],['N_cajas','Nº cajas','number'],['Observaciones','Observaciones','textarea']]}};
+
+function openPunto(i){cur=i;renderPunto();show('punto')}
+function startVisita(){const p=D.puntos[cur],h=nowT();setVisita(p,{Estado:'En curso',Hora_entrada:h});
+send('startVisita',{rutaId:D.ruta.RutaID,puntoId:p.PuntoID,horaEntrada:h,fecha:today()});renderPunto()}
+
+function renderPunto(){const p=D.puntos[cur],v=visita(p)||{},started=!!v.Hora_entrada;
+$('#pt').innerHTML='Punto '+p['Nº']+' de '+D.puntos.length+'<small>'+esc(D.ruta.Turno)+'</small>';
+let h='<div class="co"><h2>'+esc(p.Empresa)+'</h2><small style="color:#fff;opacity:.85">'+esc(p.Localidad)+(p['Código']?' · Cód. '+esc(p['Código']):'')+'</small>'+(p.GPS?'<div style="margin-top:10px"><a href="'+esc(p.GPS)+'" target="_blank" rel="noopener">📍 Abrir navegación</a></div>':'')+'</div>';
+if(p.Notas)h+='<div class="warn">⚠ '+esc(p.Notas)+'</div>';
+if(!started){h+='<button class="btn p" onclick="startVisita()">▶ Iniciar visita</button><button class="btn r" onclick="save(\'Cancelado\')">✗ Cancelar punto</button>'}
+else{const sel=(v.Tipos_muestra||'').split(',').filter(Boolean);
+h+='<div class="tm2" id="el">--:--:--</div><div style="text-align:center"><small>Entrada '+hm(v.Hora_entrada)+(v.Hora_salida?' · Salida '+hm(v.Hora_salida):'')+' · '+esc(estado(p))+'</small></div>';
+h+='<div class="card"><h4>Tipo de muestra</h4><div class="tg">'+Object.keys(FORMS).map(t=>'<div class="tipo'+(sel.indexOf(t)>=0?' on':'')+'" data-t="'+t+'" onclick="toggleTipo(this)">'+FORMS[t].t+'</div>').join('')+'</div>';
+h+=Object.keys(FORMS).map(t=>{const m=muestra(t,p)||{};return '<div class="fm'+(sel.indexOf(t)>=0?' on':'')+'" id="fm-'+t+'"><h5>'+FORMS[t].t+'</h5>'+FORMS[t].f.map(f=>{let val=m[f[0]]!=null?m[f[0]]:'';if(!val&&f[0]==='Codigo_empresa')val=p['Código']||'';
+return '<label>'+f[1]+'</label>'+(f[2]==='textarea'?'<textarea data-t="'+t+'" data-k="'+f[0]+'">'+esc(val)+'</textarea>':'<input type="'+f[2]+'"'+(f[2]==='number'?' inputmode="decimal"':'')+' data-t="'+t+'" data-k="'+f[0]+'" value="'+esc(val)+'">')}).join('')+'</div>'}).join('')+'</div>';
+h+='<div class="card"><h4>Mis comentarios</h4><textarea id="com">'+esc(v.Comentarios_tecnico||'')+'</textarea></div>';
+h+='<button class="btn g" onclick="save(\'Visitado\')">✓ Guardar visita</button><button class="btn r" onclick="save(\'Cancelado\')">✗ Marcar cancelado</button>'}
+h+='<div class="row"><button class="btn o" onclick="go(-1)">‹ Anterior</button><button class="btn o" onclick="go(1)">Siguiente ›</button></div>';
+$('#pb').innerHTML=h;
+if(started&&!v.Hora_salida){const upd=()=>{const e=$('#el');if(!e)return;const [a,b,c]=v.Hora_entrada.split(':').map(Number),n=nowT().split(':').map(Number);let s=(n[0]*3600+n[1]*60+n[2])-(a*3600+b*60+c);if(s<0)s=0;e.textContent=[s/3600|0,(s%3600)/60|0,s%60].map(x=>String(x).padStart(2,'0')).join(':')};upd();clearInterval(tick);tick=setInterval(upd,1000)}
+else if(started)$('#el').textContent='✓';}
+
+function toggleTipo(el){el.classList.toggle('on');const f=$('#fm-'+el.dataset.t);f.classList.toggle('on',el.classList.contains('on'));
+if(el.classList.contains('on')){const k=el.dataset.t==='control'?'Hora':'Hora_recogida',i=f.querySelector('[data-k="'+k+'"]');if(i&&!i.value)i.value=hm(nowT())}}
+function go(d){const n=cur+d;if(n<0||n>=D.puntos.length){back();return}cur=n;renderPunto();$('#pb').scrollTop=0}
+
+function save(est){const p=D.puntos[cur],v0=visita(p)||{},rid=D.ruta.RutaID,f=today();
+const tipos=[...document.querySelectorAll('.tipo.on')].map(e=>e.dataset.t);
+tipos.forEach(t=>{const o={};document.querySelectorAll('[data-t="'+t+'"][data-k]').forEach(el=>o[el.dataset.k]=el.value);
+setMuestra(t,p,o);send('saveMuestras',{tipo:t,data:Object.assign({fecha:f,rutaId:rid,puntoId:p.PuntoID},o)})});
+const com=$('#com')?$('#com').value:(v0.Comentarios_tecnico||''),sal=v0.Hora_salida||nowT();
+setVisita(p,{Estado:est,Hora_salida:sal,Tipos_muestra:tipos.join(','),Comentarios_tecnico:com});
+send('saveVisita',{data:{fecha:f,rutaId:rid,puntoId:p.PuntoID,estado:est,horaEntrada:v0.Hora_entrada,horaSalida:sal,tipos:tipos,comentarios:com}});
+toast(est==='Visitado'?'Guardado ✓':'Punto cancelado');go(1)}
+
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+init();
+</script></body></html>
