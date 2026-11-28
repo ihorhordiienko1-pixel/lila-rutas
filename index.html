@@ -132,9 +132,9 @@ function back(){renderList();show('list')}
 
 // ---- Punto ----
 const T={
-mamitis:{t:'🧪 Mamitis',v:[['Hora_recogida','Hora recogida','time'],['N_total_muestras','Nº total muestras','number'],['Observaciones','Observaciones','textarea']]},
-muestras:{t:'🥛 Muestras',v:[['Codigo_empresa','Código empresa','text'],['Hora_recogida','Hora recogida','time'],['Temp_camara','Temp. cámara (°C)','number'],['Temp_cisterna','Temp. cisterna (°C)','number'],['Frascos_entregados','Frascos entregados','number']],lt:'Muestras por fecha',l:[['Fecha_muestra','Fecha de muestra','date'],['N_muestras','Nº muestras','number']],add:'Añadir otra fecha',sum:'N_muestras',tl:'Frascos recogidos (total)'},
-control:{t:'🔬 Control lechero',v:[['Hora','Hora','time'],['N_cajas','Nº cajas','number'],['Observaciones','Observaciones','textarea']],lt:'Núcleos / explotaciones',l:[['Nucleo','Núcleo','text'],['Expl','Expl.','text'],['N_frascos','Nº frascos','number']],add:'Añadir otro núcleo',sum:'N_frascos',tl:'Total frascos'}};
+mamitis:{t:'🧪 Mamitis',v:[['Hora_recogida','Hora recogida','time'],['N_muestras','muestras','number'],['Temp_camara','Temp. cámara (°C)','number']]},
+muestras:{t:'🥛 Muestras',v:[['Codigo_empresa','Código empresa','text'],['Hora_recogida','Hora recogida','time'],['Temp_camara','Temp. cámara (°C)','number'],['Frascos_entregados','Frascos entregados','number']],lt:'Muestras por fecha',l:[['Fecha_muestra','Fecha de muestra','date'],['N_muestras','muestras','number']],add:'Añadir otra fecha',sum:'N_muestras',tl:'Frascos recogidos (total)'},
+control:{t:'🔬 Control lechero',v:[['Hora','Hora','time'],['Gradillas','Gradillas','number'],['Temp_camara','Temp. cámara (°C)','number']],lt:'Núcleos / explotaciones',l:[['Nucleo','Núcleo','number'],['Expl','Expl.','number'],['N_frascos','frascos','number']],add:'Añadir otro núcleo',sum:'N_frascos',tl:'Total frascos'}};
 const pick=(o,ks)=>{const r={};ks.forEach(k=>{if(o[k]!=null&&o[k]!=='')r[k]=o[k]});return r};
 const vk=t=>T[t].v.map(f=>f[0]),lk=t=>(T[t].l||[]).map(f=>f[0]);
 const metaOf=p=>({tecnico:ls.get('tec',''),punto:p.Empresa,zona:D.ruta.Zona,turno:D.ruta.Turno});
