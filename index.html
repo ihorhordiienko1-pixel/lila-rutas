@@ -41,6 +41,10 @@ textarea{min-height:72px;resize:none}
 .tipo{padding:10px 4px;text-align:center;border:2px solid var(--bd);border-radius:8px;font-size:12px;font-weight:700;background:#fff}.tipo.on{border-color:var(--d);background:var(--tl);color:var(--d)}
 .fm{background:#F0F2F3;border-radius:10px;padding:10px;margin-top:10px;display:none}.fm.on{display:block}.fm h5{font-size:12px;margin-bottom:2px}
 .ln{background:#fff;border:1px solid var(--bd);border-radius:8px;padding:8px;margin-top:8px}.lh{display:flex;justify-content:space-between;align-items:center}.x{border:0;background:#FCE8E6;color:var(--bad);border-radius:6px;padding:3px 10px}.tot{margin-top:10px;font-weight:800;color:var(--d);text-align:center}
+.sec{background:#fff;border:1px solid var(--bd);border-radius:10px;margin:10px 0;overflow:hidden}
+.sh{display:flex;align-items:center;gap:8px;padding:13px 14px;font-weight:700}.sh small{flex:1;text-align:right}.sh i{font-style:normal;color:var(--mut);transition:transform .15s}
+.sec.done .sh{background:#E8F5EC}.sec.done .sh small{color:var(--ok);font-weight:700}
+.sb{display:none;padding:0 12px 12px;border-top:1px solid var(--bd)}.sec.open .sb{display:block}.sec.open .sh i{transform:rotate(180deg)}
 #toast{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));background:#1F2937;color:#fff;padding:11px;border-radius:8px;text-align:center;display:none;z-index:9}
 details summary{font-size:12px;color:var(--mut);margin-top:16px}
 </style></head><body>
@@ -56,12 +60,13 @@ details summary{font-size:12px;color:var(--mut);margin-top:16px}
 <label>URL de la API</label><input id="cu" autocapitalize="off" autocorrect="off">
 <label>Token</label><input id="ct" autocapitalize="off" autocorrect="off">
 <button class="btn o" onclick="saveConn()">Guardar conexión</button></details>
+<p style="margin-top:18px;text-align:center"><small id="ver"></small></p>
 </main></div>
 
 <div class="screen" id="list">
 <header><div class="hb"><button class="ib" onclick="show('home')">‹</button><div class="tt" id="lt"></div><span class="sync" id="sync2" onclick="showErr()"></span></div>
 <div class="bar"><i id="prog"></i></div></header>
-<main><div class="card" id="carga"></div><div id="pts"></div></main></div>
+<main><div class="card" id="carga"></div><div id="pts"></div><button class="btn p" style="margin-top:14px" onclick="finRuta()">🏁 Finalizar ruta</button></main></div>
 
 <div class="screen" id="punto">
 <header><div class="hb"><button class="ib" onclick="back()">‹</button><div class="tt" id="pt"></div><span class="sync" id="sync3" onclick="showErr()"></span></div></header>
@@ -69,7 +74,7 @@ details summary{font-size:12px;color:var(--mut);margin-top:16px}
 <div id="toast"></div>
 
 <script>
-const $=s=>document.querySelector(s),TZ='Europe/Madrid';
+const $=s=>document.querySelector(s),TZ='Europe/Madrid',APPV='2026-11-29-c';
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:TZ});
 const nowT=()=>new Date().toLocaleTimeString('sv-SE',{timeZone:TZ,hour12:false});
 const hm=t=>(t||'').slice(0,5);
@@ -97,20 +102,20 @@ const cur=ls.get('q',[]);cur.shift();ls.set('q',cur)}}finally{busy=false;badge()
 function showErr(){const b=ls.get('bad',[]);if(!b.length)return toast('Sin errores');const l=b[b.length-1];toast(l.a+': '+l.err);ls.set('bad',[])}
 
 // ---- Inicio ----
-async function init(){$('#tec').value=ls.get('tec','');$('#cu').value=CN?CN.u:'';$('#ct').value=CN?CN.t:'';$('#conn').open=!CN;badge();if(!CN)return;
+async function init(){$('#ver').textContent='App v'+APPV;$('#tec').value=ls.get('tec','');$('#cu').value=CN?CN.u:'';$('#ct').value=CN?CN.t:'';$('#conn').open=!CN;badge();if(!CN)return;
 try{CF=await api('getConfig');ls.set('cfgd',CF)}catch(e){CF=ls.get('cfgd',null);if(!CF)return toast('Sin conexión: '+e.message)}
 fillZona();flush()}
 function saveConn(){CN={u:$('#cu').value.trim(),t:$('#ct').value.trim()};ls.set('conn',CN);init()}
 function fillZona(){const zs=[...new Set(CF.rutas.map(r=>r.zona))],s=ls.get('sel',{});
 $('#zona').innerHTML=zs.map(z=>'<option>'+esc(z)+'</option>').join('');if(zs.indexOf(s.z)>=0)$('#zona').value=s.z;fillTurno(s.t)}
 function fillTurno(sel){const rs=CF.rutas.filter(r=>r.zona===$('#zona').value);
-$('#turno').innerHTML=rs.map(r=>'<option value="'+r.rutaId+'">'+esc(r.turno)+' ('+r.numPuntos+')</option>').join('');
+$('#turno').innerHTML=rs.map(r=>'<option value="'+r.rutaId+'">'+esc(r.turno)+' ('+r.numPuntos+')'+(isClosed(r.rutaId)?' ✓ finalizada':'')+'</option>').join('');
 if(sel&&rs.some(r=>r.rutaId===sel))$('#turno').value=sel}
 
-async function openRuta(){const id=$('#turno').value;if(!id)return;if(!ls.get('tec',''))return toast('Escribe el nombre del técnico');ls.set('sel',{z:$('#zona').value,t:id});
+async function openRuta(){const id=$('#turno').value;if(!id)return;if(!ls.get('tec',''))return toast('Escribe el nombre del técnico');ls.set('sel',{z:$('#zona').value,t:id});if(isClosed(id))return toast('Esta ruta ya está finalizada hoy');
 await flush();const cached=ls.get('r_'+id,null),pending=ls.get('q',[]).length>0;
 if(pending&&cached)D=cached;else{try{D=await api('getRuta',{rutaId:id,fecha:today()})}catch(e){D=cached;if(!D)return toast('Sin datos de esta ruta sin conexión')}}
-if(D.fecha!==today()){D.fecha=today();D.visitas=[];D.muestras={mamitis:[],muestras:[],control:[]}}
+if(D.cerrada){markClosed(id);fillTurno(id);return toast('Esta ruta ya está finalizada hoy')}if(D.fecha!==today()){D.fecha=today();D.visitas=[];D.muestras={mamitis:[],muestras:[],control:[]}}
 ['mamitis','muestras','control'].forEach(k=>{D.muestras[k]=D.muestras[k]||[]});persist();renderList();show('list')}
 const persist=()=>ls.set('r_'+D.ruta.RutaID,D);
 
@@ -171,30 +176,61 @@ if(p.Notas)h+='<div class="warn">⚠ '+esc(p.Notas)+'</div>';
 if(!started){h+='<button class="btn p" onclick="startVisita()">▶ Iniciar visita</button><button class="btn r" onclick="save(\'Cancelado\')">✗ Cancelar punto</button>'}
 else{const sel=(v.Tipos_muestra||'').split(',').filter(Boolean);
 h+='<div class="tm2" id="el">--:--:--</div><div style="text-align:center"><small>Entrada '+hm(v.Hora_entrada)+(v.Hora_salida?' · Salida '+hm(v.Hora_salida):'')+' · '+esc(estado(p))+'</small></div>';
-h+='<div class="card"><h4>Tipo de muestra</h4><div class="tg">'+Object.keys(T).map(t=>'<div class="tipo'+(sel.indexOf(t)>=0?' on':'')+'" data-t="'+t+'" onclick="toggleTipo(this)">'+T[t].t+'</div>').join('')+'</div>'+Object.keys(T).map(t=>'<div class="fm'+(sel.indexOf(t)>=0?' on':'')+'" id="fm-'+t+'"></div>').join('')+'</div>';
+h+='<h4 style="font-size:11px;text-transform:uppercase;color:var(--mut);margin:14px 2px 0">Recogida de muestras</h4>'+Object.keys(T).map(t=>'<div class="sec" id="sec-'+t+'"><div class="sh" onclick="toggleSec(\''+t+'\')"><span>'+T[t].t+'</span><small id="st-'+t+'"></small><i>▾</i></div><div class="sb"><div class="fm on" id="fm-'+t+'"></div><button class="btn g" onclick="saveSec(\''+t+'\')">💾 Guardar</button><button class="btn o" id="del-'+t+'" onclick="delSec(\''+t+'\')">Borrar sección</button></div></div>').join('');
 h+='<div class="card"><h4>Mis comentarios</h4><textarea id="com">'+esc(v.Comentarios_tecnico||'')+'</textarea></div>';
 h+='<button class="btn g" onclick="save(\'Visitado\')">✓ Guardar visita</button><button class="btn r" onclick="save(\'Cancelado\')">✗ Marcar cancelado</button>'}
 h+='<div class="row"><button class="btn o" onclick="go(-1)">‹ Anterior</button><button class="btn o" onclick="go(1)">Siguiente ›</button></div>';
 $('#pb').innerHTML=h;
-if(started)Object.keys(T).forEach(t=>renderFm(t,getM(t,p)||{visit:t==='muestras'?{Codigo_empresa:p['Código']||''}:{},lines:[{}]}));
+if(started)Object.keys(T).forEach(t=>{renderFm(t,getM(t,p)||defM(t,p));refreshSec(t)});
 if(started&&!v.Hora_salida){const upd2=()=>{const e=$('#el');if(!e)return;const a=v.Hora_entrada.split(':').map(Number),n=nowT().split(':').map(Number);let s=(n[0]*3600+n[1]*60+n[2])-(a[0]*3600+a[1]*60+a[2]);if(s<0)s=0;e.textContent=[s/3600|0,(s%3600)/60|0,s%60].map(x=>String(x).padStart(2,'0')).join(':')};upd2();clearInterval(tick);tick=setInterval(upd2,1000)}
 else if(started)$('#el').textContent='✓'}
 
-function toggleTipo(el){const t=el.dataset.t,f=$('#fm-'+t);el.classList.toggle('on');const on=el.classList.contains('on');f.classList.toggle('on',on);
-if(on){const i=f.querySelector('[data-v="Hora_recogida"],[data-v="Hora"]');if(i&&!i.value)i.value=hm(nowT())}}
+const defM=(t,p)=>({visit:t==='muestras'?{Codigo_empresa:p['Código']||''}:{},lines:[{}]});
+const hasData=(t,s)=>Object.keys(s.visit).some(k=>['Hora_recogida','Hora','Codigo_empresa'].indexOf(k)<0&&s.visit[k]!=='')||s.lines.some(l=>Object.keys(l).some(k=>l[k]!==''));
+function secSummary(t,m){if(t==='mamitis')return (m.visit.N_muestras||0)+' muestras';return sum(m,T[t].sum)+' frascos · '+m.lines.length+(t==='muestras'?' fecha(s)':' núcleo(s)')}
+function refreshSec(t){const p=D.puntos[cur],m=getM(t,p),s=$('#sec-'+t);if(!s)return;s.classList.toggle('done',!!m);$('#st-'+t).textContent=m?'✓ '+secSummary(t,m):'Sin datos';$('#del-'+t).style.display=m?'block':'none'}
+function toggleSec(t){const s=$('#sec-'+t),open=s.classList.toggle('open');
+if(open&&!getM(t,D.puntos[cur])){const i=s.querySelector('[data-v="Hora_recogida"],[data-v="Hora"]');if(i&&!i.value)i.value=hm(nowT())}}
+function syncTipos(p){const m=metaOf(p),tipos=Object.keys(T).filter(t=>getM(t,p));setVisita(p,{Tipos_muestra:tipos.join(',')});
+send('saveVisita',{data:{fecha:today(),rutaId:D.ruta.RutaID,puntoId:p.PuntoID,tecnico:m.tecnico,zona:m.zona,turno:m.turno,punto:m.punto,tipos:tipos}})}
+function saveSec(t,silent){const p=D.puntos[cur],m=metaOf(p),s=readForm(t);
+if(T[t].l)s.lines=s.lines.filter(l=>Object.keys(l).some(k=>l[k]!==''));
+if(!hasData(t,s)){if(!silent)toast('Introduce datos antes de guardar');return false}
+if(!s.lines.length)s.lines=[{}];
+if(t==='muestras')s.visit.Frascos_recogidos=String(sum(s,'N_muestras'));
+setM(t,p,s);send('saveMuestras',{tipo:t,data:{fecha:today(),rutaId:D.ruta.RutaID,puntoId:p.PuntoID,tecnico:m.tecnico,punto:m.punto,visit:s.visit,lines:s.lines}});
+syncTipos(p);renderFm(t,getM(t,p));$('#sec-'+t).classList.remove('open');refreshSec(t);
+if(!silent)toast('Guardado ✓');return true}
+function delSec(t){if(!confirm('¿Borrar los datos de esta sección?'))return;const p=D.puntos[cur],m=metaOf(p);
+setM(t,p,null);send('saveMuestras',{tipo:t,data:{fecha:today(),rutaId:D.ruta.RutaID,puntoId:p.PuntoID,tecnico:m.tecnico,punto:m.punto,lines:[]}});
+syncTipos(p);renderFm(t,defM(t,p));$('#sec-'+t).classList.remove('open');refreshSec(t);toast('Sección borrada')}
 function go(d){const n=cur+d;if(n<0||n>=D.puntos.length){back();return}cur=n;renderPunto();$('#pb').scrollTop=0}
 
 function save(est){const p=D.puntos[cur],v0=visita(p)||{},m=metaOf(p),rid=D.ruta.RutaID,f=today();
-const tipos=[...document.querySelectorAll('.tipo.on')].map(e=>e.dataset.t);
-Object.keys(T).forEach(t=>{const base={fecha:f,rutaId:rid,puntoId:p.PuntoID,tecnico:m.tecnico,punto:m.punto};
-if(tipos.indexOf(t)>=0){const s=readForm(t);if(T[t].l)s.lines=s.lines.filter(l=>Object.keys(l).some(k=>l[k]!==''));if(!s.lines.length)s.lines=[{}];
-if(t==='muestras')s.visit.Frascos_recogidos=String(sum(s,'N_muestras'));
-setM(t,p,s);send('saveMuestras',{tipo:t,data:Object.assign(base,{visit:s.visit,lines:s.lines})})}
-else if(getM(t,p)){setM(t,p,null);send('saveMuestras',{tipo:t,data:Object.assign(base,{lines:[]})})}});
+Object.keys(T).forEach(t=>{const s=$('#sec-'+t);if(s&&s.classList.contains('open'))saveSec(t,true)});
+const tipos=Object.keys(T).filter(t=>getM(t,p));
 const com=$('#com')?$('#com').value:(v0.Comentarios_tecnico||''),sal=v0.Hora_salida||nowT();
 setVisita(p,{Estado:est,Hora_salida:sal,Tipos_muestra:tipos.join(','),Comentarios_tecnico:com,Tecnico:m.tecnico,Zona:m.zona,Turno:m.turno,Punto:m.punto});
 send('saveVisita',{data:{fecha:f,rutaId:rid,puntoId:p.PuntoID,tecnico:m.tecnico,zona:m.zona,turno:m.turno,punto:m.punto,estado:est,horaEntrada:v0.Hora_entrada,horaSalida:sal,tipos:tipos,comentarios:com}});
 toast(est==='Visitado'?'Guardado ✓':'Punto cancelado');go(1)}
+
+// ---- Finalizar ruta ----
+const closedKey=id=>today()+'|'+id;
+function isClosed(id){return !!ls.get('closed',{})[closedKey(id)]||!!(CF&&CF.fecha===today()&&(CF.cerradas||[]).indexOf(id)>=0)}
+function markClosed(id){const c={},o=ls.get('closed',{});Object.keys(o).forEach(k=>{if(k.indexOf(today())===0)c[k]=1});c[closedKey(id)]=1;ls.set('closed',c)}
+async function drain(){for(let i=0;i<30;i++){await flush();if(!busy&&!ls.get('q',[]).length)return true;if(!navigator.onLine)return false;await new Promise(r=>setTimeout(r,300))}return false}
+async function finRuta(){
+const pend=D.puntos.filter(p=>['Visitado','Cancelado'].indexOf(estado(p))<0).length;
+if(!confirm('¿Finalizar la ruta?'+(pend?'\nQuedan '+pend+' punto(s) sin visitar.':'')+'\n\nDespués no se podrán modificar los datos.'))return;
+toast('Enviando datos…');
+if(!await drain())return toast('Hay datos sin enviar. Conéctate a internet e inténtalo de nuevo');
+const id=D.ruta.RutaID,bad0=ls.get('bad',[]).length;
+send('finishRuta',{rutaId:id,fecha:today(),tecnico:ls.get('tec',''),zona:D.ruta.Zona,turno:D.ruta.Turno,horaFin:nowT()});
+const ok=await drain();
+if(ls.get('bad',[]).length>bad0)return toast('No se pudo finalizar. Toca el aviso ⚠ para ver el error');
+markClosed(id);try{localStorage.removeItem('r_'+id)}catch(e){}
+D=null;fillTurno(id);show('home');window.scrollTo(0,0);
+toast(ok?'Ruta finalizada ✓':'Ruta finalizada. Se registrará al recuperar la conexión')}
 
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 init();
