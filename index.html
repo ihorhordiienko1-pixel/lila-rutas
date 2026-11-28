@@ -46,7 +46,7 @@ details summary{font-size:12px;color:var(--mut);margin-top:16px}
 </style></head><body>
 
 <div class="screen on" id="home">
-<header><div class="hb"><img class="logo" src="logo.png" alt="LILA"><span class="sync" id="sync"></span></div></header>
+<header><div class="hb"><img class="logo" src="logo.png" alt="LILA"><span class="sync" id="sync" onclick="showErr()"></span></div></header>
 <main>
 <label>Técnico</label><input id="tec" placeholder="Nombre y apellidos" oninput="ls.set('tec',this.value.trim())">
 <label>Zona</label><select id="zona" onchange="fillTurno()"></select>
@@ -59,12 +59,12 @@ details summary{font-size:12px;color:var(--mut);margin-top:16px}
 </main></div>
 
 <div class="screen" id="list">
-<header><div class="hb"><button class="ib" onclick="show('home')">‹</button><div class="tt" id="lt"></div><span class="sync" id="sync2"></span></div>
+<header><div class="hb"><button class="ib" onclick="show('home')">‹</button><div class="tt" id="lt"></div><span class="sync" id="sync2" onclick="showErr()"></span></div>
 <div class="bar"><i id="prog"></i></div></header>
 <main><div class="card" id="carga"></div><div id="pts"></div></main></div>
 
 <div class="screen" id="punto">
-<header><div class="hb"><button class="ib" onclick="back()">‹</button><div class="tt" id="pt"></div><span class="sync" id="sync3"></span></div></header>
+<header><div class="hb"><button class="ib" onclick="back()">‹</button><div class="tt" id="pt"></div><span class="sync" id="sync3" onclick="showErr()"></span></div></header>
 <main id="pb"></main></div>
 <div id="toast"></div>
 
@@ -82,7 +82,7 @@ let CN=ls.get('conn',null),CF=null,D=null,cur=0,tick=null,busy=false;
 
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));clearInterval(tick)}
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2600)}
-function badge(){const n=ls.get('q',[]).length,t=n?'⏳ '+n+' pendiente'+(n>1?'s':''):(navigator.onLine?'● en línea':'○ sin conexión');['sync','sync2','sync3'].forEach(i=>{const e=$('#'+i);if(e)e.textContent=t})}
+function badge(){const n=ls.get('q',[]).length,e=ls.get('bad',[]).length,t=e?'⚠ '+e+' error'+(e>1?'es':'')+' (toca)':n?'⏳ '+n+' pendiente'+(n>1?'s':''):(navigator.onLine?'● en línea':'○ sin conexión');['sync','sync2','sync3'].forEach(i=>{const x=$('#'+i);if(x)x.textContent=t})}
 addEventListener('online',()=>{flush()});addEventListener('offline',badge);
 
 // ---- API + cola sin conexión ----
@@ -90,8 +90,11 @@ async function api(action,p){if(!CN)throw new Error('Falta configurar la conexi�
 const r=await fetch(CN.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action:action,token:CN.t},p||{}))});
 const j=await r.json();if(!j.ok)throw new Error(j.error);return j.data}
 async function send(action,p){const q=ls.get('q',[]);q.push({action:action,p:p});ls.set('q',q);badge();flush()}
-async function flush(){if(busy)return;busy=true;try{let q=ls.get('q',[]);
-while(q.length){try{await api(q[0].action,q[0].p)}catch(e){if(e instanceof TypeError)break;toast('Error: '+e.message)}q.shift();ls.set('q',q)}}finally{busy=false;badge()}}
+async function flush(){if(busy)return;busy=true;try{let q;
+while((q=ls.get('q',[])).length){const it=q[0];
+try{await api(it.action,it.p)}catch(e){if(e instanceof TypeError)break;const bad=ls.get('bad',[]);bad.push({a:it.action,err:e.message});ls.set('bad',bad);toast('Error: '+e.message)}
+const cur=ls.get('q',[]);cur.shift();ls.set('q',cur)}}finally{busy=false;badge()}}
+function showErr(){const b=ls.get('bad',[]);if(!b.length)return toast('Sin errores');const l=b[b.length-1];toast(l.a+': '+l.err);ls.set('bad',[])}
 
 // ---- Inicio ----
 async function init(){$('#tec').value=ls.get('tec','');$('#cu').value=CN?CN.u:'';$('#ct').value=CN?CN.t:'';$('#conn').open=!CN;badge();if(!CN)return;
