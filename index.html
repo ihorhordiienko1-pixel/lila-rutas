@@ -33,13 +33,14 @@ textarea{min-height:72px;resize:none}
 .n.Visitado{background:#E8F5EC;border-color:var(--ok);color:var(--ok)}.n.Cancelado{background:#FCE8E6;border-color:var(--bad);color:var(--bad)}.n.En{background:var(--tl);border-color:var(--d);color:var(--d)}
 .fl{flex:1;min-width:0}.fl b{display:block;font-size:14px}small{color:var(--mut);font-size:11px}.nt{display:block;color:#92600A}.tm{text-align:right;flex:none}
 .bd{display:inline-block;font-size:10px;font-weight:700;padding:1px 7px;border-radius:12px;margin:3px 3px 0 0;border:1px solid}
-.bd.mamitis{background:#FEF7E0;border-color:var(--w);color:#92600A}.bd.diarias{background:var(--tl);border-color:var(--d);color:var(--d)}.bd.control{background:#EDE7FF;border-color:#7C4DFF;color:#7C4DFF}
+.bd.mamitis{background:#FEF7E0;border-color:var(--w);color:#92600A}.bd.muestras{background:var(--tl);border-color:var(--d);color:var(--d)}.bd.control{background:#EDE7FF;border-color:#7C4DFF;color:#7C4DFF}
 .co{background:var(--d);color:#fff;border-radius:10px;padding:14px;margin-bottom:12px}.co h2{font-size:18px}.co a{color:#fff;font-weight:700}
 .tm2{text-align:center;font-size:30px;font-weight:800;color:var(--d);font-variant-numeric:tabular-nums}
 .warn{background:#FEF7E0;border-left:4px solid var(--w);padding:10px;border-radius:8px;font-size:13px;margin-bottom:12px}
 .tg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tipo{padding:10px 4px;text-align:center;border:2px solid var(--bd);border-radius:8px;font-size:12px;font-weight:700;background:#fff}.tipo.on{border-color:var(--d);background:var(--tl);color:var(--d)}
 .fm{background:#F0F2F3;border-radius:10px;padding:10px;margin-top:10px;display:none}.fm.on{display:block}.fm h5{font-size:12px;margin-bottom:2px}
+.ln{background:#fff;border:1px solid var(--bd);border-radius:8px;padding:8px;margin-top:8px}.lh{display:flex;justify-content:space-between;align-items:center}.x{border:0;background:#FCE8E6;color:var(--bad);border-radius:6px;padding:3px 10px}.tot{margin-top:10px;font-weight:800;color:var(--d);text-align:center}
 #toast{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));background:#1F2937;color:#fff;padding:11px;border-radius:8px;text-align:center;display:none;z-index:9}
 details summary{font-size:12px;color:var(--mut);margin-top:16px}
 </style></head><body>
@@ -47,6 +48,7 @@ details summary{font-size:12px;color:var(--mut);margin-top:16px}
 <div class="screen on" id="home">
 <header><div class="hb"><img class="logo" src="logo.png" alt="LILA"><span class="sync" id="sync"></span></div></header>
 <main>
+<label>Técnico</label><input id="tec" placeholder="Nombre y apellidos" oninput="ls.set('tec',this.value.trim())">
 <label>Zona</label><select id="zona" onchange="fillTurno()"></select>
 <label>Día y turno</label><select id="turno"></select>
 <button class="btn p" onclick="openRuta()">▶ Abrir ruta</button>
@@ -92,7 +94,7 @@ async function flush(){if(busy)return;busy=true;try{let q=ls.get('q',[]);
 while(q.length){try{await api(q[0].action,q[0].p)}catch(e){if(e instanceof TypeError)break;toast('Error: '+e.message)}q.shift();ls.set('q',q)}}finally{busy=false;badge()}}
 
 // ---- Inicio ----
-async function init(){$('#cu').value=CN?CN.u:'';$('#ct').value=CN?CN.t:'';$('#conn').open=!CN;badge();if(!CN)return;
+async function init(){$('#tec').value=ls.get('tec','');$('#cu').value=CN?CN.u:'';$('#ct').value=CN?CN.t:'';$('#conn').open=!CN;badge();if(!CN)return;
 try{CF=await api('getConfig');ls.set('cfgd',CF)}catch(e){CF=ls.get('cfgd',null);if(!CF)return toast('Sin conexión: '+e.message)}
 fillZona();flush()}
 function saveConn(){CN={u:$('#cu').value.trim(),t:$('#ct').value.trim()};ls.set('conn',CN);init()}
@@ -102,11 +104,11 @@ function fillTurno(sel){const rs=CF.rutas.filter(r=>r.zona===$('#zona').value);
 $('#turno').innerHTML=rs.map(r=>'<option value="'+r.rutaId+'">'+esc(r.turno)+' ('+r.numPuntos+')</option>').join('');
 if(sel&&rs.some(r=>r.rutaId===sel))$('#turno').value=sel}
 
-async function openRuta(){const id=$('#turno').value;if(!id)return;ls.set('sel',{z:$('#zona').value,t:id});
+async function openRuta(){const id=$('#turno').value;if(!id)return;if(!ls.get('tec',''))return toast('Escribe el nombre del técnico');ls.set('sel',{z:$('#zona').value,t:id});
 await flush();const cached=ls.get('r_'+id,null),pending=ls.get('q',[]).length>0;
 if(pending&&cached)D=cached;else{try{D=await api('getRuta',{rutaId:id,fecha:today()})}catch(e){D=cached;if(!D)return toast('Sin datos de esta ruta sin conexión')}}
-if(D.fecha!==today()){D.fecha=today();D.visitas=[];D.muestras={mamitis:[],diarias:[],control:[]}}
-persist();renderList();show('list')}
+if(D.fecha!==today()){D.fecha=today();D.visitas=[];D.muestras={mamitis:[],muestras:[],control:[]}}
+['mamitis','muestras','control'].forEach(k=>{D.muestras[k]=D.muestras[k]||[]});persist();renderList();show('list')}
 const persist=()=>ls.set('r_'+D.ruta.RutaID,D);
 
 // ---- Datos locales ----
@@ -129,14 +131,35 @@ return '<div class="it'+(i===first?' cur':'')+'" onclick="openPunto('+i+')"><div
 function back(){renderList();show('list')}
 
 // ---- Punto ----
-const FORMS={
-mamitis:{t:'🧪 Mamitis',f:[['Hora_recogida','Hora recogida','time'],['N_total_muestras','Nº total muestras','number'],['Observaciones','Observaciones','textarea']]},
-diarias:{t:'🥛 Diarias',f:[['Codigo_empresa','Código empresa','text'],['Hora_recogida','Hora recogida','time'],['N_total_muestras','Nº total muestras','number'],['Fecha_muestra','Fecha de muestra','date'],['Temp_camara','Temp. cámara (°C)','number'],['Temp_cisterna','Temp. cisterna (°C)','number'],['Frascos_recogidos','Frascos recogidos','number'],['Frascos_entregados','Frascos entregados','number']]},
-control:{t:'🔬 Control lechero',f:[['Hora','Hora','time'],['Nucleo','Núcleo','text'],['Expl','Expl.','text'],['N_frascos','Nº frascos','number'],['N_cajas','Nº cajas','number'],['Observaciones','Observaciones','textarea']]}};
+const T={
+mamitis:{t:'🧪 Mamitis',v:[['Hora_recogida','Hora recogida','time'],['N_total_muestras','Nº total muestras','number'],['Observaciones','Observaciones','textarea']]},
+muestras:{t:'🥛 Muestras',v:[['Codigo_empresa','Código empresa','text'],['Hora_recogida','Hora recogida','time'],['Temp_camara','Temp. cámara (°C)','number'],['Temp_cisterna','Temp. cisterna (°C)','number'],['Frascos_entregados','Frascos entregados','number']],lt:'Muestras por fecha',l:[['Fecha_muestra','Fecha de muestra','date'],['N_muestras','Nº muestras','number']],add:'Añadir otra fecha',sum:'N_muestras',tl:'Frascos recogidos (total)'},
+control:{t:'🔬 Control lechero',v:[['Hora','Hora','time'],['N_cajas','Nº cajas','number'],['Observaciones','Observaciones','textarea']],lt:'Núcleos / explotaciones',l:[['Nucleo','Núcleo','text'],['Expl','Expl.','text'],['N_frascos','Nº frascos','number']],add:'Añadir otro núcleo',sum:'N_frascos',tl:'Total frascos'}};
+const pick=(o,ks)=>{const r={};ks.forEach(k=>{if(o[k]!=null&&o[k]!=='')r[k]=o[k]});return r};
+const vk=t=>T[t].v.map(f=>f[0]),lk=t=>(T[t].l||[]).map(f=>f[0]);
+const metaOf=p=>({tecnico:ls.get('tec',''),punto:p.Empresa,zona:D.ruta.Zona,turno:D.ruta.Turno});
+function getM(t,p){const rs=D.muestras[t].filter(m=>m.PuntoID===p.PuntoID).sort((a,b)=>a.Linea-b.Linea);if(!rs.length)return null;
+return{visit:pick(rs[0],vk(t)),lines:T[t].l?rs.map(r=>pick(r,lk(t))):[{}]}}
+function setM(t,p,s){const m=metaOf(p);D.muestras[t]=D.muestras[t].filter(x=>x.PuntoID!==p.PuntoID);
+(s?s.lines:[]).forEach((l,i)=>D.muestras[t].push(Object.assign({Fecha:today(),Tecnico:m.tecnico,RutaID:D.ruta.RutaID,PuntoID:p.PuntoID,Punto:p.Empresa,Linea:String(i+1)},i===0?s.visit:{},l)));persist()}
+
+function inp(t,f,val,at){const ty=f[2],o=' oninput="upd(\''+t+'\')"';
+return '<label>'+f[1]+'</label>'+(ty==='textarea'?'<textarea '+at+o+'>'+esc(val)+'</textarea>':'<input type="'+ty+'"'+(ty==='number'?' inputmode="decimal"':'')+' '+at+' value="'+esc(val)+'"'+o+'>')}
+function renderFm(t,s){const d=T[t];let h='<h5>'+d.t+'</h5>'+d.v.map(f=>inp(t,f,s.visit[f[0]]||'','data-t="'+t+'" data-v="'+f[0]+'"')).join('');
+if(d.l){h+='<h5 style="margin-top:14px">'+d.lt+'</h5>'+s.lines.map((l,i)=>'<div class="ln"><div class="lh"><small>#'+(i+1)+'</small>'+(s.lines.length>1?'<button class="x" onclick="rmLine(\''+t+'\','+i+')">✕</button>':'')+'</div>'+d.l.map(f=>inp(t,f,l[f[0]]||'','data-t="'+t+'" data-i="'+i+'" data-k="'+f[0]+'"')).join('')+'</div>').join('')+'<button class="btn o" onclick="addLine(\''+t+'\')">＋ '+d.add+'</button><div class="tot" id="tot-'+t+'"></div>'}
+$('#fm-'+t).innerHTML=h;upd(t)}
+function readForm(t){const v={},lines=[];document.querySelectorAll('[data-t="'+t+'"][data-v]').forEach(e=>v[e.dataset.v]=e.value);
+if(T[t].l)document.querySelectorAll('[data-t="'+t+'"][data-k]').forEach(e=>{const i=+e.dataset.i;(lines[i]=lines[i]||{})[e.dataset.k]=e.value});else lines.push({});
+return{visit:v,lines:lines.filter(Boolean)}}
+const sum=(s,k)=>s.lines.reduce((a,l)=>a+(parseFloat(l[k])||0),0);
+function upd(t){const e=$('#tot-'+t);if(e)e.textContent=T[t].tl+': '+sum(readForm(t),T[t].sum)}
+function addLine(t){const s=readForm(t);s.lines.push({});renderFm(t,s)}
+function rmLine(t,i){const s=readForm(t);s.lines.splice(i,1);renderFm(t,s)}
 
 function openPunto(i){cur=i;renderPunto();show('punto')}
-function startVisita(){const p=D.puntos[cur],h=nowT();setVisita(p,{Estado:'En curso',Hora_entrada:h});
-send('startVisita',{rutaId:D.ruta.RutaID,puntoId:p.PuntoID,horaEntrada:h,fecha:today()});renderPunto()}
+function startVisita(){const p=D.puntos[cur],h=nowT(),m=metaOf(p);
+setVisita(p,{Estado:'En curso',Hora_entrada:h,Tecnico:m.tecnico,Zona:m.zona,Turno:m.turno,Punto:m.punto});
+send('startVisita',{rutaId:D.ruta.RutaID,puntoId:p.PuntoID,horaEntrada:h,fecha:today(),tecnico:m.tecnico,zona:m.zona,turno:m.turno,punto:m.punto});renderPunto()}
 
 function renderPunto(){const p=D.puntos[cur],v=visita(p)||{},started=!!v.Hora_entrada;
 $('#pt').innerHTML='Punto '+p['Nº']+' de '+D.puntos.length+'<small>'+esc(D.ruta.Turno)+'</small>';
@@ -145,27 +168,29 @@ if(p.Notas)h+='<div class="warn">⚠ '+esc(p.Notas)+'</div>';
 if(!started){h+='<button class="btn p" onclick="startVisita()">▶ Iniciar visita</button><button class="btn r" onclick="save(\'Cancelado\')">✗ Cancelar punto</button>'}
 else{const sel=(v.Tipos_muestra||'').split(',').filter(Boolean);
 h+='<div class="tm2" id="el">--:--:--</div><div style="text-align:center"><small>Entrada '+hm(v.Hora_entrada)+(v.Hora_salida?' · Salida '+hm(v.Hora_salida):'')+' · '+esc(estado(p))+'</small></div>';
-h+='<div class="card"><h4>Tipo de muestra</h4><div class="tg">'+Object.keys(FORMS).map(t=>'<div class="tipo'+(sel.indexOf(t)>=0?' on':'')+'" data-t="'+t+'" onclick="toggleTipo(this)">'+FORMS[t].t+'</div>').join('')+'</div>';
-h+=Object.keys(FORMS).map(t=>{const m=muestra(t,p)||{};return '<div class="fm'+(sel.indexOf(t)>=0?' on':'')+'" id="fm-'+t+'"><h5>'+FORMS[t].t+'</h5>'+FORMS[t].f.map(f=>{let val=m[f[0]]!=null?m[f[0]]:'';if(!val&&f[0]==='Codigo_empresa')val=p['Código']||'';
-return '<label>'+f[1]+'</label>'+(f[2]==='textarea'?'<textarea data-t="'+t+'" data-k="'+f[0]+'">'+esc(val)+'</textarea>':'<input type="'+f[2]+'"'+(f[2]==='number'?' inputmode="decimal"':'')+' data-t="'+t+'" data-k="'+f[0]+'" value="'+esc(val)+'">')}).join('')+'</div>'}).join('')+'</div>';
+h+='<div class="card"><h4>Tipo de muestra</h4><div class="tg">'+Object.keys(T).map(t=>'<div class="tipo'+(sel.indexOf(t)>=0?' on':'')+'" data-t="'+t+'" onclick="toggleTipo(this)">'+T[t].t+'</div>').join('')+'</div>'+Object.keys(T).map(t=>'<div class="fm'+(sel.indexOf(t)>=0?' on':'')+'" id="fm-'+t+'"></div>').join('')+'</div>';
 h+='<div class="card"><h4>Mis comentarios</h4><textarea id="com">'+esc(v.Comentarios_tecnico||'')+'</textarea></div>';
 h+='<button class="btn g" onclick="save(\'Visitado\')">✓ Guardar visita</button><button class="btn r" onclick="save(\'Cancelado\')">✗ Marcar cancelado</button>'}
 h+='<div class="row"><button class="btn o" onclick="go(-1)">‹ Anterior</button><button class="btn o" onclick="go(1)">Siguiente ›</button></div>';
 $('#pb').innerHTML=h;
-if(started&&!v.Hora_salida){const upd=()=>{const e=$('#el');if(!e)return;const [a,b,c]=v.Hora_entrada.split(':').map(Number),n=nowT().split(':').map(Number);let s=(n[0]*3600+n[1]*60+n[2])-(a*3600+b*60+c);if(s<0)s=0;e.textContent=[s/3600|0,(s%3600)/60|0,s%60].map(x=>String(x).padStart(2,'0')).join(':')};upd();clearInterval(tick);tick=setInterval(upd,1000)}
-else if(started)$('#el').textContent='✓';}
+if(started)Object.keys(T).forEach(t=>renderFm(t,getM(t,p)||{visit:t==='muestras'?{Codigo_empresa:p['Código']||''}:{},lines:[{}]}));
+if(started&&!v.Hora_salida){const upd2=()=>{const e=$('#el');if(!e)return;const a=v.Hora_entrada.split(':').map(Number),n=nowT().split(':').map(Number);let s=(n[0]*3600+n[1]*60+n[2])-(a[0]*3600+a[1]*60+a[2]);if(s<0)s=0;e.textContent=[s/3600|0,(s%3600)/60|0,s%60].map(x=>String(x).padStart(2,'0')).join(':')};upd2();clearInterval(tick);tick=setInterval(upd2,1000)}
+else if(started)$('#el').textContent='✓'}
 
-function toggleTipo(el){el.classList.toggle('on');const f=$('#fm-'+el.dataset.t);f.classList.toggle('on',el.classList.contains('on'));
-if(el.classList.contains('on')){const k=el.dataset.t==='control'?'Hora':'Hora_recogida',i=f.querySelector('[data-k="'+k+'"]');if(i&&!i.value)i.value=hm(nowT())}}
+function toggleTipo(el){const t=el.dataset.t,f=$('#fm-'+t);el.classList.toggle('on');const on=el.classList.contains('on');f.classList.toggle('on',on);
+if(on){const i=f.querySelector('[data-v="Hora_recogida"],[data-v="Hora"]');if(i&&!i.value)i.value=hm(nowT())}}
 function go(d){const n=cur+d;if(n<0||n>=D.puntos.length){back();return}cur=n;renderPunto();$('#pb').scrollTop=0}
 
-function save(est){const p=D.puntos[cur],v0=visita(p)||{},rid=D.ruta.RutaID,f=today();
+function save(est){const p=D.puntos[cur],v0=visita(p)||{},m=metaOf(p),rid=D.ruta.RutaID,f=today();
 const tipos=[...document.querySelectorAll('.tipo.on')].map(e=>e.dataset.t);
-tipos.forEach(t=>{const o={};document.querySelectorAll('[data-t="'+t+'"][data-k]').forEach(el=>o[el.dataset.k]=el.value);
-setMuestra(t,p,o);send('saveMuestras',{tipo:t,data:Object.assign({fecha:f,rutaId:rid,puntoId:p.PuntoID},o)})});
+Object.keys(T).forEach(t=>{const base={fecha:f,rutaId:rid,puntoId:p.PuntoID,tecnico:m.tecnico,punto:m.punto};
+if(tipos.indexOf(t)>=0){const s=readForm(t);if(T[t].l)s.lines=s.lines.filter(l=>Object.keys(l).some(k=>l[k]!==''));if(!s.lines.length)s.lines=[{}];
+if(t==='muestras')s.visit.Frascos_recogidos=String(sum(s,'N_muestras'));
+setM(t,p,s);send('saveMuestras',{tipo:t,data:Object.assign(base,{visit:s.visit,lines:s.lines})})}
+else if(getM(t,p)){setM(t,p,null);send('saveMuestras',{tipo:t,data:Object.assign(base,{lines:[]})})}});
 const com=$('#com')?$('#com').value:(v0.Comentarios_tecnico||''),sal=v0.Hora_salida||nowT();
-setVisita(p,{Estado:est,Hora_salida:sal,Tipos_muestra:tipos.join(','),Comentarios_tecnico:com});
-send('saveVisita',{data:{fecha:f,rutaId:rid,puntoId:p.PuntoID,estado:est,horaEntrada:v0.Hora_entrada,horaSalida:sal,tipos:tipos,comentarios:com}});
+setVisita(p,{Estado:est,Hora_salida:sal,Tipos_muestra:tipos.join(','),Comentarios_tecnico:com,Tecnico:m.tecnico,Zona:m.zona,Turno:m.turno,Punto:m.punto});
+send('saveVisita',{data:{fecha:f,rutaId:rid,puntoId:p.PuntoID,tecnico:m.tecnico,zona:m.zona,turno:m.turno,punto:m.punto,estado:est,horaEntrada:v0.Hora_entrada,horaSalida:sal,tipos:tipos,comentarios:com}});
 toast(est==='Visitado'?'Guardado ✓':'Punto cancelado');go(1)}
 
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
